@@ -1,0 +1,159 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "73382b6c-5d0b-4171-afb5-0d1d70f6abd3",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://smartregister.org/app-version",
+        "code": "Not defined",
+        "display": "Application Version"
+      }
+    ]
+  },
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-targetStructureMap",
+      "valueCanonical": "https://fhir.labs.smartregister.org/fhir/StructureMap/ff72ca91-f19d-49eb-950c-13e12ab856df"
+    }
+  ],
+  "url": "Questionnaire/73382b6c-5d0b-4171-afb5-0d1d70f6abd3",
+  "name": "child-recurring-services",
+  "title": "Child Recurring services",
+  "status": "active",
+  "subjectType": [
+    "Patient"
+  ],
+  "description": "Records a recurring child service (Vitamin A, Albendazole) given at a home visit. Opened from the due-service button on the child profile; the button pre-fills the hidden task-* items. StructureMap ff72ca91 (recurring_services_encounter_bkm.map) records an Encounter and links it to the task; the app marks the task completed.",
+  "item": [
+    {
+      "linkId": "service-given-name",
+      "type": "string",
+      "text": "Service given",
+      "readOnly": true,
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+          "valueExpression": {
+            "language": "text/fhirpath",
+            "expression": "%resource.repeat(item).where(linkId='task-description').answer.value"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "service-given-date",
+      "type": "date",
+      "text": "Date given",
+      "required": true,
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+          "valueExpression": {
+            "language": "text/fhirpath",
+            "expression": "today()"
+          }
+        },
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/maxValue",
+          "valueDate": "2100-01-01",
+          "_valueDate": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/cqf-calculatedValue",
+                "valueString": "today()"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "task-id",
+      "type": "string",
+      "text": "Task id",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-name",
+      "type": "string",
+      "text": "Task name",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-code",
+      "type": "string",
+      "text": "Task code",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-reason-code",
+      "type": "string",
+      "text": "Task reason code",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-careplan",
+      "type": "string",
+      "text": "Task care plan",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-group-id",
+      "type": "string",
+      "text": "Task group identifier",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "task-description",
+      "type": "string",
+      "text": "Task description",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    },
+    {
+      "linkId": "patient_birthdate",
+      "type": "date",
+      "text": "Date of birth",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden",
+          "valueBoolean": true
+        }
+      ]
+    }
+  ]
+}
