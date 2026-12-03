@@ -1,0 +1,65 @@
+map "https://fhir.labs.smartregister.org/fhir/StructureMap/ff72ca91-f19d-49eb-950c-13e12ab856df" = 'BKM Recurring services encounter'
+// BKM version of d53f1f0b (eCBIS 'Recurring services encounter'), for Questionnaire 73382b6c
+// (Vitamin A, Albendazole). Records an Encounter and links it to the task as output; the app
+// marks the task completed itself. The eCBIS map also created a follow-up Task and a CarePlan
+// stub: the app merges only top-level fields, so that stub replaced the child's whole
+// CarePlan.activity list, and the BKM profile does not pass task-careplan/task-group-id/
+// task-reason-code, so the follow-up had no care plan. Both groups are left out here.
+
+uses "http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse" as source
+uses "http://hl7.org/fhir/StructureDefinition/Bundle" as target
+
+group ExtractEncounter(source questionnaireResponse: QuestionnaireResponse, target bundle: Bundle) {
+    questionnaireResponse -> bundle.entry as entry, entry.resource = create("Encounter") as encounter then {
+        questionnaireResponse -> encounter.id = uuid(),
+            encounter.status = "finished",
+            encounter.class = c("http://terminology.hl7.org/CodeSystem/v3-ActCode", "HH", "home"),
+            encounter.priority = cc("http://terminology.hl7.org/ValueSet/v3-ActPriority", "EL", "Elective") as encounterPriority,
+            encounterPriority.text = "Elective" "r_en_static";
+        questionnaireResponse -> encounter.subject = evaluate(questionnaireResponse, $this.subject) "r_en_sub";
+        questionnaireResponse -> encounter.period = create("Period") as period then {
+            questionnaireResponse -> period.start = evaluate(questionnaireResponse, now()) "r_start";
+            questionnaireResponse -> period.end = evaluate(questionnaireResponse, now()) "r_end";
+        } "r_period";
+
+        questionnaireResponse -> encounter.type = create('CodeableConcept') as type then {
+            questionnaireResponse -> type.coding = create("Coding") as coding then {
+                questionnaireResponse -> coding.system = "http://snomed.info/sct", coding.display = 'Recurring Service', coding.code = '33879002' "r_en_code_coding";
+            } "r_en_reason_code";
+            questionnaireResponse -> type.text = "Recurring Service Event" "r_en_type_text";
+        } "r_en_reason";
+
+        questionnaireResponse -> encounter.reasonCode = create('CodeableConcept') as reason then {
+            questionnaireResponse -> reason.coding = create("Coding") as coding then {
+                questionnaireResponse -> coding.system = "http://snomed.info/sct", coding.display = evaluate(questionnaireResponse, $this.item.where(linkId = 'task-name').answer.value), coding.code = evaluate(questionnaireResponse, $this.item.where(linkId = 'task-code').answer.value)  "r_en_code_coding";
+            } "r_en_reason_code";
+            questionnaireResponse -> reason.text = evaluate(questionnaireResponse, $this.item.where(linkId = 'task-name').answer.value) "r_en_reason_text";
+        } "r_en_reason";
+
+        questionnaireResponse -> encounter.participant = create("Encounter_Participant") as partComp then {
+            questionnaireResponse -> partComp.individual = create("Reference") as encounterOwner then {
+                questionnaireResponse -> encounterOwner.reference = evaluate(questionnaireResponse, "Practitioner/"+ $this.meta.tag.where($this.system = "https://smartregister.org/practitioner-tag-id").code) "r_enc_part_reference";
+            } "r_enc_part_individual";
+        } "r_enc_part_component";
+
+        questionnaireResponse then extractTaskOutput(questionnaireResponse, bundle, encounter) "rule_task_period_extraction";
+        } "r_encounter";
+}
+
+group extractTaskOutput(source questionnaireResponse : QuestionnaireResponse, target bundle: Bundle, source encounter : Encounter) {
+    questionnaireResponse -> bundle.entry as entry, entry.resource = create('Task') as task then {
+        questionnaireResponse -> task.id = create('id') as id then {
+            questionnaireResponse -> id.value = evaluate(questionnaireResponse, $this.item.where(linkId = 'task-id').answer.value.toString()) "rule_task_id";
+        } "rule_update_task";
+
+        // Task Encounter Output one
+        questionnaireResponse -> task.output = create('Task_Output') as outputTask then {
+            questionnaireResponse -> outputTask.type = create("CodeableConcept") as concept then {
+                questionnaireResponse-> concept.coding = c("http://snomed.info/sct","41000179103") as coding then {
+                    questionnaireResponse -> coding.display = "Immunization record (record artifact)" "rule_coding_display";
+                } "rule_task_concept_coding";
+            } "rule_codeable_concept";
+            questionnaireResponse -> outputTask.value = reference(encounter) "rule_task_output_reference";
+        } "rule_task_output";
+    } "rule_task";
+}
